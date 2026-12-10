@@ -57,6 +57,7 @@ section[data-testid="stSidebar"] { display: none !important; }
 .st-key-auth-card [data-baseweb="input"] input { min-height: 43px; border-color: var(--border); border-radius: 9px; }
 .st-key-auth-card [data-baseweb="input"]:focus-within { border-color: var(--blue); box-shadow: 0 0 0 1px var(--blue); }
 .st-key-auth-card [data-testid="stForm"] { border: 0; padding: 0; }
+.st-key-auth-card [data-testid="InputInstructions"] { display: none !important; }
 .st-key-auth-card [data-testid="stFormSubmitButton"] button {
     min-height: 45px; border: 1px solid var(--blue); border-radius: 10px;
     background: var(--blue); color: var(--white); font-size: 13px; font-weight: 600;
@@ -71,9 +72,24 @@ section[data-testid="stSidebar"] { display: none !important; }
 .st-key-auth-card [data-testid="stButton"] button:hover { border-color: var(--blue); background: var(--tint); color: var(--blue); }
 .auth-divider { display: flex; align-items: center; gap: 12px; margin: 15px 0; color: #64748B; font-size: 11px; }
 .auth-divider:before, .auth-divider:after { height: 1px; flex: 1; background: var(--border); content: ''; }
-.auth-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-top: 19px; }
-.auth-links a { color: var(--blue); font-size: 12px; font-weight: 600; text-decoration: none; }
-.auth-links a:hover { text-decoration: underline; }
+.st-key-auth-footer { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+.st-key-auth-footer > [data-testid="stVerticalBlock"] { gap: 5px !important; }
+.st-key-auth-footer [data-testid="stHorizontalBlock"] { align-items: center; gap: 6px; }
+.st-key-auth-footer [data-testid="stMarkdownContainer"] p { margin: 0; color: var(--slate); font-size: 12px; line-height: 1.5; }
+.st-key-auth-footer [data-testid="stPageLink-NavLink"] {
+    min-height: 32px; justify-content: flex-start; padding: 0;
+    border: 0; border-radius: 6px; background: transparent; box-shadow: none;
+}
+.st-key-auth-footer [data-testid="stPageLink-NavLink"] p {
+    color: var(--blue) !important; font-size: 12px; font-weight: 600;
+}
+.st-key-auth-footer [data-testid="stPageLink-NavLink"]:hover { background: var(--tint); }
+.st-key-auth-home-link [data-testid="stPageLink-NavLink"] {
+    min-height: 28px; padding-left: 2px;
+}
+.st-key-auth-home-link [data-testid="stPageLink-NavLink"] p {
+    color: #64748B !important; font-size: 11px; font-weight: 500;
+}
 .auth-safety { margin-top: 18px; padding-top: 15px; border-top: 1px solid var(--border); color: #64748B; font-size: 10px; line-height: 1.6; }
 .auth-error { margin: 10px 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 9px; background: var(--tint); color: var(--navy); font-size: 12px; line-height: 1.5; }
 @media (max-width: 760px) {
@@ -130,6 +146,17 @@ def render_auth_layout(
                     unsafe_allow_html=True,
                 )
                 render_form()
+
+
+def render_auth_footer(prompt: str, destination: str, link_label: str) -> None:
+    with st.container(key="auth-footer"):
+        prompt_column, link_column = st.columns([1.55, 0.8])
+        with prompt_column:
+            st.markdown(f"<p>{prompt}</p>", unsafe_allow_html=True)
+        with link_column:
+            st.page_link(destination, label=link_label, use_container_width=True)
+        with st.container(key="auth-home-link"):
+            st.page_link("landing.py", label="Back to home")
 
 
 def start_demo_session() -> None:

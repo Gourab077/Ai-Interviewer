@@ -1,7 +1,9 @@
 import html
+import json
 import time
 
 import streamlit as st
+import streamlit.components.v1 as components
 from src.config import SETTINGS
 from src.models import InterviewSession, InterviewTurn
 from src.pdf_service import PDFValidationError, extract_pdf_text, validate_pdf
@@ -12,7 +14,7 @@ from src.interview_service import (
     fallback_evaluation,
     overall_score,
 )
-from src.beyond_presence import avatar_status
+from src.beyond_presence import avatar_status, managed_agent_url
 from src.auth_ui import sign_out
 
 st.set_page_config(
@@ -39,6 +41,13 @@ st.markdown("""
     --white: #FFFFFF;
 }
 html, body, .stApp, .stApp * { font-family: 'Inter', sans-serif; }
+.stApp [data-testid="stFileUploader"] [data-testid="stIconMaterial"] {
+    font-family: "Material Symbols Rounded" !important;
+    font-weight: normal; font-style: normal; font-size: 20px; line-height: 1;
+    letter-spacing: normal; text-transform: none; white-space: nowrap;
+    word-wrap: normal; direction: ltr; -webkit-font-feature-settings: "liga";
+    -webkit-font-smoothing: antialiased;
+}
 .stApp { background: #F5F8FE; color: var(--slate); }
 [data-testid="stHeader"], [data-testid="stToolbar"], #MainMenu, footer,
 section[data-testid="stSidebar"] { display: none !important; }
@@ -84,6 +93,12 @@ section[data-testid="stSidebar"] { display: none !important; }
     background: var(--white); box-shadow: 0 4px 24px rgba(29,78,216,.07);
 }
 .st-key-candidate-details-card, .st-key-candidate-expectations-card { min-height: 100%; }
+.st-key-candidate-details-card {
+    min-height: 0; padding: 20px 22px;
+}
+.st-key-candidate-details-card > [data-testid="stVerticalBlock"] { gap: 9px !important; }
+.st-key-candidate-details-card [data-testid="InputInstructions"] { display: none !important; }
+.st-key-candidate-details-card h3 { margin-bottom: 0; font-size: 19px; }
 .st-key-workflow-card, .st-key-results-card { max-width: 1000px; margin: 0 auto 28px; }
 .st-key-mode-text-card, .st-key-mode-video-card { height: 100%; }
 .st-key-candidate-details-card [data-testid="stVerticalBlock"],
@@ -258,6 +273,7 @@ def render_dashboard_header() -> None:
         "resume_review": "Resume review",
         "mode_select": "Interview mode",
         "interview": "Practice interview",
+        "video_interview": "Video interview",
         "evaluating": "Reviewing answers",
         "results": "Your results",
     }.get(session.status, "Interview practice")
@@ -331,14 +347,18 @@ if session.status == "candidate_details":
         with st.container(key="candidate-details-card"):
             st.subheader("Candidate details")
             st.write("Tell Melo which role you want to practise for.")
-            name = st.text_input("Full name", value=session.candidate_name, max_chars=100)
-            role = st.text_input("Target role", value=session.target_role, max_chars=100)
+            name = st.text_input("Full name", value=session.candidate_name)
+            role = st.text_input("Target role", value=session.target_role)
             if st.button("Continue", type="primary", use_container_width=True):
                 errors = []
                 if not name.strip():
                     errors.append("Please enter your name.")
+                elif len(name) > 100:
+                    errors.append("Your name must be 100 characters or fewer.")
                 if not role.strip():
                     errors.append("Please enter the role you are applying for.")
+                elif len(role) > 100:
+                    errors.append("The target role must be 100 characters or fewer.")
                 if errors:
                     for error in errors:
                         st.error(error)
@@ -417,12 +437,55 @@ elif session.status == "mode_select":
                 st.rerun()
     with c2:
         with st.container(key="mode-video-card"):
-            st.subheader("Video / avatar")
-            st.write("Video-style questions delivered by Beyond Presence, if configured.")
+            st.subheader("Beyond Presence video interview")
+            st.write("Open your configured Managed Agent for a live video conversation.")
             avatar = avatar_status()
-            if st.button("Check avatar availability", use_container_width=True):
+            if avatar["available"]:
+                if st.button("Start video interview", type="primary", use_container_width=True):
+                    session.interview_mode = "video"
+                    session.status = "video_interview"
+                    st.rerun()
+                st.caption("Conversation transcript and insights are available in Beyond Presence Studio.")
+            else:
                 st.info(avatar["message"])
-            st.caption("Microphone and camera permissions may be required.")
+
+elif session.status == "video_interview":
+    with st.container(key="workflow-card"):
+        st.subheader("Beyond Presence video interview")
+        agent_url = managed_agent_url()
+        if not agent_url:
+            st.error("Beyond Presence agent ID is missing. Set BEYOND_PRESENCE_AGENT_ID and restart the app.")
+        else:
+            st.caption(
+                "Your conversation is hosted by Beyond Presence. Allow camera and microphone access when prompted."
+            )
+            components.html(
+                f"""
+                <div id="agent-container" style="width:100%; height:600px;"></div>
+                <script>
+                  (function () {{
+                    const container = document.getElementById("agent-container");
+                    const iframe = document.createElement("iframe");
+                    iframe.src = {json.dumps(agent_url)};
+                    iframe.style.width = "100%";
+                    iframe.style.height = "100%";
+                    iframe.style.border = "none";
+                    iframe.allow = "camera; microphone; fullscreen";
+                    iframe.allowFullscreen = true;
+                    container.appendChild(iframe);
+                  }})();
+                </script>
+                """,
+                height=620,
+                scrolling=False,
+            )
+            st.info(
+                "On the Free plan, the video conversation transcript and insights stay in Beyond Presence Studio. "
+                "They are not sent back here, so this app will not generate a scorecard for this video session."
+            )
+        if st.button("Return to interview mode"):
+            session.status = "mode_select"
+            st.rerun()
 
 elif session.status == "interview":
     current_index = next((i for i, turn in enumerate(session.turns) if not turn.answer), None)

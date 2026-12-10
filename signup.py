@@ -3,7 +3,7 @@
 import streamlit as st
 
 from src.auth_service import AccountError, create_account
-from src.auth_ui import render_auth_layout
+from src.auth_ui import render_auth_footer, render_auth_layout
 
 
 st.set_page_config(
@@ -19,7 +19,7 @@ if st.session_state.get("auth_user"):
 
 def render_signup_form() -> None:
     with st.form("signup_form"):
-        email = st.text_input("Email address", max_chars=254, placeholder="you@example.com")
+        email = st.text_input("Email address", placeholder="you@example.com")
         password = st.text_input(
             "Create password",
             type="password",
@@ -54,12 +54,7 @@ def render_signup_form() -> None:
         st.session_state["_auth_redirect_to_dashboard"] = True
         st.rerun()
 
-    st.markdown(
-        '<div class="auth-links"><span>Already have an account?</span></div>',
-        unsafe_allow_html=True,
-    )
-    st.page_link("login.py", label="Log in")
-    st.page_link("landing.py", label="Back to home")
+    render_auth_footer("Already have an account?", "login.py", "Log in")
     st.markdown(
         '<div class="auth-safety">Your password is stored as a salted, one-way hash in this app instance. No email verification or password recovery is available in this prototype.</div>',
         unsafe_allow_html=True,

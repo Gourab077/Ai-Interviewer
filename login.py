@@ -3,7 +3,7 @@
 import streamlit as st
 
 from src.auth_service import authenticate_user
-from src.auth_ui import render_auth_layout, start_demo_session
+from src.auth_ui import render_auth_footer, render_auth_layout, start_demo_session
 
 
 st.set_page_config(
@@ -19,7 +19,7 @@ if st.session_state.get("auth_user"):
 
 def render_login_form() -> None:
     with st.form("login_form"):
-        email = st.text_input("Email address", max_chars=254, placeholder="you@example.com")
+        email = st.text_input("Email address", placeholder="you@example.com")
         password = st.text_input("Password", type="password", max_chars=128)
         submitted = st.form_submit_button("Log in", type="primary", use_container_width=True)
 
@@ -42,12 +42,7 @@ def render_login_form() -> None:
         use_container_width=True,
         on_click=start_demo_session,
     )
-    st.markdown(
-        '<div class="auth-links"><span>New here?</span></div>',
-        unsafe_allow_html=True,
-    )
-    st.page_link("signup.py", label="Create an account")
-    st.page_link("landing.py", label="Back to home")
+    render_auth_footer("New to AI Interviewer?", "signup.py", "Create an account")
     st.markdown(
         '<div class="auth-safety">Passwords are stored as salted, one-way hashes. This prototype does not provide email verification or password recovery.</div>',
         unsafe_allow_html=True,
